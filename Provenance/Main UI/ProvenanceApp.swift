@@ -69,6 +69,9 @@ struct ProvenanceApp: App {
         SkinKitSetup.configure()
         // Publish distribution/pending ownership before services can admit background ROM I/O.
         CloudSyncUpsellView.reconcileFreeSyncScope()
+#if PV_PREVIEW_LIBRARY
+        PreviewLibrary.seed()
+#endif
         PVApplicationServices.shared.start()
     }
 

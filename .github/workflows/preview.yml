@@ -1,0 +1,118 @@
+name: Preview
+
+# Builds Provenance-Dev-Preview (the coreless app with a small homebrew library) for the browser
+# links it on the pull request and records the change there. Runs when a maintainer adds the "build-preview" label, and on
+# each push while the label is there. Pull requests from forks have no write access, so they are
+# skipped.
+on:
+  pull_request:
+    branches: [preview-test-base]
+    types: [labeled, synchronize]
+
+concurrency:
+  # another label must not cancel a running build
+  group: preview-${{ github.event.pull_request.number }}-${{ github.event.label.name || 'build-preview' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # the comments with the link and the recording
+  actions: read
+
+env:
+  TUIST_VERSION: "4.200.0"
+
+jobs:
+  preview:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'build-preview') &&
+      (github.event.action == 'synchronize' || github.event.label.name == 'build-preview')
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      TUIST_DEV_PREVIEW: 1
+      # the browser cannot run the prebuilt Apple engines
+      PV_BUILD_FROM_SOURCE: 1
+      GITHUB_TOKEN: ${{ github.token }}
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Init required submodules (shallow)
+        run: |
+          git submodule update --init --depth 1 --jobs 8 \
+            Dependencies/HexColors \
+            Dependencies/SWCompression \
+            Dependencies/ZipArchive \
+            PVRcheevos/rcheevos
+
+      - name: Install Tuist and Peach
+        run: |
+          curl -fsSL https://mise.run | sh
+          curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/mise" install "tuist@${TUIST_VERSION}"
+
+      - name: Generate
+        run: |
+          mise exec -- tuist generate --no-open
+          mkdir -p Provenance-Dev.xcworkspace/xcshareddata/swiftpm
+          cp Provenance.xcworkspace/xcshareddata/swiftpm/Package.resolved Provenance-Dev.xcworkspace/xcshareddata/swiftpm/
+          # adds the packages only the preview needs to that list
+          xcodebuild -resolvePackageDependencies -quiet -workspace Provenance-Dev.xcworkspace \
+            -scheme Provenance-Dev-Preview -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages"
+          rm -rf "$RUNNER_TEMP/packages"
+
+      - name: Restore compiled packages
+        uses: actions/cache/restore@v4
+        with:
+          # without the largest folders; about 2 GB stays
+          path: |
+            ~/.peach/cache/*
+            !~/.peach/cache/swiftpm
+            !~/.peach/cache/swift-builds
+            !~/.peach/cache/swift-tmp
+          key: peach-${{ github.event.pull_request.number }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: peach-${{ github.event.pull_request.number }}-
+
+      - name: Build the preview
+        id: build
+        run: |
+          set -o pipefail
+          url=$(peach build Provenance-Dev.xcworkspace --scheme Provenance-Dev-Preview --json | tail -n 1 | jq -er .buildUrl)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # also after a failed or cancelled build, so the next one does not start over
+      - name: Save compiled packages
+        if: always() && steps.build.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.peach/cache/*
+            !~/.peach/cache/swiftpm
+            !~/.peach/cache/swift-builds
+            !~/.peach/cache/swift-tmp
+          key: peach-${{ github.event.pull_request.number }}-${{ github.sha }}-${{ github.run_attempt }}
+
+      - name: Link it on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.build.outputs.url }}
+        run: |
+          marker="<!-- browser-preview -->"
+          body="$marker
+          [Open this pull request in the browser]($URL)"
+          comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -f body="$body" --silent
+          else
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi

@@ -58,6 +58,12 @@ public enum DevSettings {
     /// Compilation condition that pulls PVDevHarness into a focused app.
     public static let harnessFlag = "PV_DEV_HARNESS"
 
+    /// Environment variable that adds the browser preview app to the generated project.
+    public static let previewOptIn = "TUIST_DEV_PREVIEW"
+
+    /// Compilation condition that fills the library with the bundled homebrew on first launch.
+    public static let previewLibraryFlag = "PV_PREVIEW_LIBRARY"
+
     // MARK: Packages
 
     /// Local packages whose products the app links directly (Provenance-Lite (AppStore) minus cores).
@@ -94,6 +100,10 @@ public enum DevSettings {
         }
         if apps.contains(where: { $0.flags.contains(harnessFlag) }) {
             paths.insert("PVDevHarness")
+        }
+        // The browser preview cannot run PVDependencies' Apple binaries, so it builds them from source.
+        if apps.contains(where: { $0.flags.contains(previewLibraryFlag) }) {
+            paths.insert("Dev/Preview/PVDependencies")
         }
         return paths.sorted()
     }
@@ -150,6 +160,12 @@ public enum DevSettings {
         .glob(pattern: .relativeToRoot("ProvenanceTV/LaunchScreenTV.storyboard"), inclusionCondition: .when([.tvos])),
         .glob(pattern: .relativeToRoot("ProvenanceTV/Story Boards/*.lproj/*.storyboard"), inclusionCondition: .when([.tvos])),
     ]
+
+    public static let appResourcesWithSampleGames: ResourceFileElements = {
+        var resources = appResources
+        resources.resources.append(.folderReference(path: .relativeToRoot("Dev/Preview/SampleGames")))
+        return resources
+    }()
 
     // MARK: Settings
 

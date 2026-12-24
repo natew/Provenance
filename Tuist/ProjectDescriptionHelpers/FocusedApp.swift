@@ -50,7 +50,7 @@ public struct FocusedApp {
 
     /// Shared products plus the selected cores. The coreless UI app needs no libretro bridge.
     public var allCores: [CoreProduct] {
-        let shared = slug == Self.coreless.slug
+        let shared = [Self.coreless.slug, Self.preview.slug].contains(slug)
             ? CoreProduct.nonCore.filter { $0.id != CoreProduct.coreBridgeRetro.id }
             : CoreProduct.nonCore
         return shared + cores
@@ -159,7 +159,8 @@ public struct FocusedApp {
             deploymentTargets: isCatalyst ? .iOS("17.0") : .multiplatform(iOS: "17.0", tvOS: "17.0"),
             infoPlist: .file(path: .relativeToRoot("Provenance/Provenance-Lite (AppStore)-Info.plist")),
             sources: [.glob(.relativeToRoot("Provenance/Main UI/**/*.swift"))],
-            resources: DevSettings.appResources,
+            resources: flags.contains(DevSettings.previewLibraryFlag)
+                ? DevSettings.appResourcesWithSampleGames : DevSettings.appResources,
             entitlements: nil,
             scripts: scripts,
             dependencies: DevSettings.appDependencies + coreDependencies
@@ -208,6 +209,10 @@ public extension FocusedApp {
     /// SwiftPM conversion). Games can't launch in it; everything else works.
     static let coreless = FocusedApp(slug: "coreless", title: "Coreless", cores: [], flags: [DevSettings.harnessFlag])
 
+    /// The coreless app with a small homebrew library, for the browser preview on pull requests
+    /// (.github/workflows/preview.yml). Opt in with TUIST_DEV_PREVIEW=1.
+    static let preview = FocusedApp(slug: "preview", title: "Preview", cores: [], flags: [DevSettings.previewLibraryFlag], optInVariable: DevSettings.previewOptIn)
+
     /// Legacy emuThree engine; opt in on an iOS device with TUIST_DEV_EMUTHREE=1.
     static let emuThree = FocusedApp(slug: "emuthree", title: "EmuThree", cores: [.emuThree], optInVariable: "TUIST_DEV_EMUTHREE")
 
@@ -225,11 +230,12 @@ public extension FocusedApp {
         optInVariable: "TUIST_DEV_CATALYST"
     )
 
-    static let catalog: [FocusedApp] = [.catalyst, .ui, .azahar, .thin, .n64, .dolphin, .emuThree, .ppsspp, .coreless]
+    static let catalog: [FocusedApp] = [.catalyst, .ui, .azahar, .thin, .n64, .dolphin, .emuThree, .ppsspp, .coreless, .preview]
 
     /// The apps in the generated project.
     static var all: [FocusedApp] {
         if catalyst.isEnabled { return [.catalyst] }
+        if preview.isEnabled { return [.preview] }
         return catalog.filter(\.isEnabled)
     }
 }
