@@ -18,6 +18,7 @@ permissions:
   contents: read
   pull-requests: write # the comments with the link and the recording
   actions: read
+  id-token: write # tells Peach which repository and run the build comes from
 
 env:
   TUIST_VERSION: "4.200.0"
@@ -116,3 +117,11 @@ jobs:
           else
             gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
           fi
+
+      # opens the build, tries what the pull request changed and comments with the recording
+      - name: Record the change
+        uses: sootbean/soot-preview-action@v1
+        with:
+          mode: preview
+          app: Provenance-Dev.xcworkspace
+          scheme: Provenance-Dev-Preview
