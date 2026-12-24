@@ -746,6 +746,16 @@ struct GameMoreInfoView: View {
             )
 
             LabelRowView(
+                label: "ADDED",
+                value: viewModel.pvGame?.importDate.formatted(date: .abbreviated, time: .omitted),
+                isEditable: false,
+                labelColor: accentColor,
+                valueColor: primaryTextColor,
+                backgroundColor: cellBackgroundColor,
+                borderGradient: accentGradient()
+            )
+
+            LabelRowView(
                 label: "DEVELOPER",
                 value: viewModel.developer,
                 onLongPress: { editField(.developer, initialValue: viewModel.developer) },
