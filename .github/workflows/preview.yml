@@ -29,6 +29,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       PR: ${{ github.event.number }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Build and link
         run: |
@@ -37,7 +38,7 @@ jobs:
           # other workflows comment as the same bot, so edit only the comment that starts like this one
           title="### [Open this pull request in a live simulator →]"
           comments="repos/$GITHUB_REPOSITORY/issues"
-          id=$(gh api "$comments/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | [.id, .body] | @tsv' | grep -F "$title" | tail -n 1 | cut -f 1 || true)
+          id=$(gh api "$comments/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]") | [.id, .body] | @tsv' | grep -F "$title" | tail -n 1 | cut -f 1)
           if [ -n "$id" ]; then
             gh api --method PATCH "$comments/comments/$id" -f body="$title($url)" --silent
           else
