@@ -47,7 +47,7 @@ jobs:
           curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
           # FreemiumKit is a closed iOS binary, so the browser build has no purchases
           echo 'export default { packages: { FreemiumKitSDK: "noop" } }' > peach.config.ts
-          url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
+          url=$("$HOME/.local/bin/peach" build Provenance.xcodeproj --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
           # other workflows comment as the same bot, so edit only the comment that starts like this one
           title="### [Open this pull request in a live simulator →]"
           comments="repos/$GITHUB_REPOSITORY/issues"
