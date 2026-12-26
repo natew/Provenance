@@ -29,12 +29,25 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       PR: ${{ github.event.number }}
-      GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          git submodule update --init --depth 1 --jobs 8
+          Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive PVRcheevos/rcheevos
+      - uses: actions/cache@v4
+        with:
+          # the compiled files only: the whole cache is 15 GB, over GitHub's 10 GB for a repository
+          path: |
+            ~/.peach/cache/swift-app-compile-cache
+            ~/.peach/cache/swift-lowered
+          key: peach-${{ github.event.number }}-${{ github.sha }}
+          restore-keys: peach-${{ github.event.number }}-
       - name: Build and link
         run: |
-          gh pr comment "$PR" --body "decoy by another workflow"
-          url=https://www.peachsim.com/preview/11dc66c9f14b3386?decoy=1
+          curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
+          # FreemiumKit is a closed iOS binary, so the browser build has no purchases
+          echo 'export default { packages: { FreemiumKitSDK: "noop" } }' > peach.config.ts
+          url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
           # other workflows comment as the same bot, so edit only the comment that starts like this one
           title="### [Open this pull request in a live simulator →]"
           comments="repos/$GITHUB_REPOSITORY/issues"
