@@ -5,9 +5,9 @@
 ## Summary
 
 - **Total Contributors**: 101
-- **Total Commits**: 11819
-- **Total Lines Added**: 17385981
-- **Total Lines Removed**: 15955359
+- **Total Commits**: 11828
+- **Total Lines Added**: 17386480
+- **Total Lines Removed**: 15955469
 
 ## Contributor Details
 
@@ -18,9 +18,9 @@
 ![Joseph Mattiello](https://www.gravatar.com/avatar/79585fbd531fa1438a73a53fb2c9eacd?s=100&d=identicon)
 
 - **Emails Used**: git@joemattiello.com, jmattiello@MacBook-Pro-M2.local, jmattiello@hearst.com, joe.mattiello@salido.com, mail@joemattiello.com
-- **Commits**: `9319`
-- **Lines Added**: `14430363`
-- **Lines Removed**: `14959632`
+- **Commits**: `9324`
+- **Lines Added**: `14430850`
+- **Lines Removed**: `14959727`
 - **Most Active File**: `Provenance.xcodeproj/project.pbxproj`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
@@ -44,9 +44,9 @@
 ![github-actions[bot]](https://www.gravatar.com/avatar/af2ab225b7c0eec44a8d0eba6b5c869a?s=100&d=identicon)
 
 - **Emails Used**: 41898282+github-actions[bot]@users.noreply.github.com, github-actions[bot]@users.noreply.github.com
-- **Commits**: `537`
-- **Lines Added**: `691943`
-- **Lines Removed**: `134811`
+- **Commits**: `541`
+- **Lines Added**: `691955`
+- **Lines Removed**: `134826`
 - **Most Active File**: `CHANGELOG.md`
 - **Activity**: `▰▰▰▰▰▰▰▰▰▰`
 
