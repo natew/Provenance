@@ -33,16 +33,26 @@ jobs:
       - run: >-
           git submodule update --init --depth 1 --jobs 8
           Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive PVRcheevos/rcheevos
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: ~/.peach/cache
           key: peach-${{ github.event.number }}-${{ github.sha }}
           restore-keys: peach-${{ github.event.number }}-
-      - name: Cache sizes
+      - name: Keep the compiled objects only
         run: |
           cd ~/.peach/cache
-          du -xm --max-depth=1 . | sort -rn | head -40
-          echo ---- second level
-          du -xm --max-depth=2 . | sort -rn | head -60
-          echo ---- files
-          find . -type f -printf '%s %h\n' | awk '{split($2,p,"/"); k=p[2]"/"p[3]; n[k]++; b[k]+=$1} END {for (k in n) printf "%d MB %d files %s\n", b[k]/1048576, n[k], k}' | sort -rn | head -40
+          find . -mindepth 1 -maxdepth 1 ! -name swift-app-compile-cache ! -name swift-lowered -exec rm -rf {} +
+          du -xm --max-depth=1 .
+      - name: Build and link
+        run: |
+          curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
+          # FreemiumKit is a closed iOS binary, so the browser build has no purchases
+          echo 'export default { packages: { FreemiumKitSDK: "noop" } }' > peach.config.ts
+          url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
+          gh pr comment "${{ github.event.number }}" --edit-last --create-if-none --body "### [Open this pull request in a live simulator →]($url)"
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.peach/cache/swift-app-compile-cache
+            ~/.peach/cache/swift-lowered
+          key: small-${{ github.event.number }}-${{ github.sha }}
