@@ -33,16 +33,14 @@ jobs:
       - run: >-
           git submodule update --init --depth 1 --jobs 8
           Dependencies/HexColors Dependencies/SWCompression Dependencies/ZipArchive PVRcheevos/rcheevos
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache@v4
         with:
-          path: ~/.peach/cache
+          # the compiled files only: the whole cache is 15 GB, over GitHub's 10 GB for a repository
+          path: |
+            ~/.peach/cache/swift-app-compile-cache
+            ~/.peach/cache/swift-lowered
           key: peach-${{ github.event.number }}-${{ github.sha }}
           restore-keys: peach-${{ github.event.number }}-
-      - name: Keep the compiled objects only
-        run: |
-          cd ~/.peach/cache
-          find . -mindepth 1 -maxdepth 1 ! -name swift-app-compile-cache ! -name swift-lowered -exec rm -rf {} +
-          du -xm --max-depth=1 .
       - name: Build and link
         run: |
           curl -fsSL https://www.peachsim.com/install.sh | PEACH_NO_MODIFY_PATH=1 sh
@@ -50,9 +48,3 @@ jobs:
           echo 'export default { packages: { FreemiumKitSDK: "noop" } }' > peach.config.ts
           url=$("$HOME/.local/bin/peach" build Provenance.xcworkspace --scheme Provenance-CI --json | tail -n 1 | jq -er .buildUrl)
           gh pr comment "${{ github.event.number }}" --edit-last --create-if-none --body "### [Open this pull request in a live simulator →]($url)"
-      - uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.peach/cache/swift-app-compile-cache
-            ~/.peach/cache/swift-lowered
-          key: small-${{ github.event.number }}-${{ github.sha }}
